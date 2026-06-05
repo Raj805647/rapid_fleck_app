@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:rapid_fleck_app/features/screens/profile/profile_screen.dart';
@@ -29,9 +31,45 @@ class BottomNavBarScreen extends StatelessWidget {
       extendBody: true,
 
       body: Obx(
-        () =>
-            IndexedStack(index: controller.currentIndex.value, children: pages),
-      ),
+        () => Stack(
+      children: [
+        IndexedStack(
+          index: controller.currentIndex.value,
+          children: pages,
+        ),
+
+        // Blur Overlay
+        AnimatedOpacity(
+          duration: const Duration(milliseconds: 300),
+          opacity: controller.isSelected.value ? 1 : 0,
+          child: controller.isSelected.value
+              ? BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: 4,
+              sigmaY: 4,
+            ),
+            child: Container(
+              color: Colors.black.withOpacity(0.3),
+            ),
+          )
+              : const SizedBox(),
+        ),
+
+        // Feature Menu Animation
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutBack,
+          bottom: controller.isSelected.value ? 100 : 50,
+          left: 140,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 250),
+            opacity: controller.isSelected.value ? 1 : 0,
+            child: _buildAppFeature(),
+          ),
+        ),
+      ],
+    ),
+    ),
 
       bottomNavigationBar: _bottomBar(),
     );
@@ -97,7 +135,9 @@ class BottomNavBarScreen extends StatelessWidget {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
-              padding: selected ? const EdgeInsets.all(12) : EdgeInsets.symmetric(vertical: 8),
+              padding: selected
+                  ? const EdgeInsets.all(12)
+                  : EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
                 color: selected
                     ? AppColors.primary.withOpacity(.12)
@@ -129,66 +169,100 @@ class BottomNavBarScreen extends StatelessWidget {
   }
 
   Widget _centerButton() {
-    return GestureDetector(
-      onTap: () {
-        Get.bottomSheet(
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    return Obx(
+      () => GestureDetector(
+        onTap: () => controller.isSelected.value = !controller.isSelected.value,
+        child: Container(
+          width: 60,
+          height: 60,
+          margin: const EdgeInsets.only(bottom: 25),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xff2E64FE), Color(0xff7B2EFF)],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  "Create New",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-
-                spaceHeight(20),
-
-                ListTile(
-                  leading: const Icon(Icons.post_add),
-                  title: const Text("Create Post"),
-                  onTap: () {},
-                ),
-
-                ListTile(
-                  leading: const Icon(Icons.view_carousel),
-                  title: const Text("Create Carousel"),
-                  onTap: () {},
-                ),
-
-                ListTile(
-                  leading: const Icon(Icons.schedule),
-                  title: const Text("Schedule Content"),
-                  onTap: () {},
-                ),
-              ],
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withOpacity(.4),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
-        width: 60,
-        height: 60,
-        margin: const EdgeInsets.only(bottom: 25),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            colors: [Color(0xff2E64FE), Color(0xff7B2EFF)],
+          child: Icon(
+            controller.isSelected.value ? Icons.close : Icons.add,
+            color: Colors.white,
+            size: 30,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withOpacity(.4),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
         ),
-        child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
+    );
+  }
+
+  Widget _buildAppFeature() {
+    return Column(
+      children: [
+        buildContentData(
+          icon: Icons.auto_awesome,
+          iconColor: Colors.blueAccent,
+          text: 'AI Caption',
+        ),
+        spaceHeight(8),
+
+        buildContentData(
+          icon: Icons.schedule_send,
+          iconColor: Colors.deepOrange,
+          text: 'Schedule',
+        ),
+        spaceHeight(8),
+
+        buildContentData(
+          icon: Icons.cloud_upload_rounded,
+          iconColor: Colors.green,
+          text: 'Upload',
+        ),
+        spaceHeight(8),
+
+        buildContentData(
+          icon: Icons.image_search_rounded,
+          iconColor: Colors.deepPurple,
+          text: 'AI Image',
+        ),
+      ],
+    );
+  }
+
+  Widget buildContentData({
+    required IconData icon,
+    required Color iconColor,
+    required String text,
+  }) {
+    return Row(
+      children: [
+        Container(
+          padding: EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadiusGeometry.circular(12),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+        spaceWidth(20),
+        CircleAvatar(
+          backgroundColor: iconColor,
+          child: IconButton(
+            onPressed: () {},
+            icon: Icon(icon, color: Colors.white, size: 15),
+          ),
+        ),
+      ],
     );
   }
 }
